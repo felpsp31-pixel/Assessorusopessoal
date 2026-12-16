@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { Voltar } from '../components/Voltar'
 import { buscarCotacoes, excluirInvestimento, listarInvestimentos, salvarInvestimento, type Cotacoes } from '../lib/data'
 import { hoje, lerValor, moeda } from '../lib/format'
 import type { Investimento } from '../lib/types'
@@ -153,10 +153,7 @@ export function Investimentos() {
 
   return (
     <main className="pagina">
-      <div className="topo">
-        <Link to="/financas" className="icone-btn sem-borda" aria-label="Voltar"><Icon nome="voltar" /></Link>
-        <h1 style={{ flex: 1 }}>Investimentos</h1>
-      </div>
+      <Voltar titulo="Investimentos" />
       {erro && <div className="erro">{erro}</div>}
 
       <div className="bloco destaque" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

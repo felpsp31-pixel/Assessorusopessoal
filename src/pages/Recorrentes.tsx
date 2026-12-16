@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { Voltar } from '../components/Voltar'
 import { excluirRecorrente, gerarRecorrentes, listarCategorias, listarContas, listarRecorrentes, salvarRecorrente } from '../lib/data'
 import { lerValor, moeda } from '../lib/format'
 import type { Categoria, Conta, Recorrente } from '../lib/types'
@@ -118,10 +119,7 @@ export function Recorrentes() {
 
   return (
     <main className="pagina">
-      <div className="topo">
-        <Link to="/financas" className="icone-btn sem-borda" aria-label="Voltar"><Icon nome="voltar" /></Link>
-        <h1 style={{ flex: 1 }}>Recorrentes</h1>
-      </div>
+      <Voltar titulo="Recorrentes" />
       {erro && <div className="erro">{erro}</div>}
 
       <div className="grade-2">

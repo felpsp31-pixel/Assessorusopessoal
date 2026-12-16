@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { comecarGravacao, comprimirFoto, guardarRecibo, interpretar, type Interpretado } from '../lib/ia'
 import { criarLancamentos, faturaDaCompra, listarCategorias, listarContas } from '../lib/data'
@@ -31,6 +31,8 @@ function dividir(total: number, n: number): number[] {
 
 export function Lancar() {
   const navegar = useNavigate()
+  const [busca] = useSearchParams()
+  const atalho = busca.get('audio') ? 'audio' : busca.get('foto') ? 'foto' : null
   const memoria = useMemo(lembrar, [])
   const [contas, setContas] = useState<Conta[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
@@ -56,6 +58,15 @@ export function Lancar() {
   const inputFoto = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => gravacao.current?.cancelar(), [])
+
+  // Atalho "Lançar por áudio": começa a gravar assim que contas e categorias carregam
+  const atalhoUsado = useRef(false)
+  useEffect(() => {
+    if (atalho !== 'audio' || !carregado || atalhoUsado.current || contas.length === 0) return
+    atalhoUsado.current = true
+    alternarGravacao()
+    // eslint-disable-next-line
+  }, [atalho, carregado, contas.length])
 
   useEffect(() => {
     Promise.all([listarContas(), listarCategorias()])
@@ -199,7 +210,7 @@ export function Lancar() {
           <Icon nome={gravando ? 'parar' : 'mic'} tamanho={20} />
           {gravando ? 'Parar e enviar' : 'Falar'}
         </button>
-        <button type="button" className="botao sec" onClick={() => inputFoto.current?.click()} disabled={lendo || gravando}>
+        <button type="button" className={`botao ${atalho === 'foto' && !leitura ? '' : 'sec'}`} onClick={() => inputFoto.current?.click()} disabled={lendo || gravando}>
           <Icon nome="camera" tamanho={20} />
           Foto do recibo
         </button>

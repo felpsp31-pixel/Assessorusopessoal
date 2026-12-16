@@ -69,3 +69,23 @@ export interface Investimento {
   quantidade: number | null
   preco_medio: number | null
 }
+
+export interface Meta {
+  id: string
+  nome: string
+  area: 'financeiro' | 'pessoal'
+  tipo: 'dinheiro' | 'contagem'
+  alvo: number
+  atual: number
+  prazo: string | null
+}
+
+export interface Pendencia {
+  id: string
+  pessoa: string
+  descricao: string | null
+  valor: number
+  sentido: 'me_deve' | 'eu_devo'
+  data: string
+  quitado_em: string | null
+}

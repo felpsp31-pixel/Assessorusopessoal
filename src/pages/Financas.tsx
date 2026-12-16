@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { LinhaLancamento } from '../components/LinhaLancamento'
-import { excluirLancamento, lancamentosDoMes, listarCategorias, listarContas, resumir } from '../lib/data'
+import { excluirLancamento, lancamentosDoMes, listarCategorias, listarContas, resumir, usoDosLimites } from '../lib/data'
+import { corDoUso } from './Categorias'
 import { moeda, nomeMes } from '../lib/format'
 import type { Categoria, Conta, Lancamento } from '../lib/types'
 
@@ -54,6 +55,7 @@ export function Financas() {
   }
 
   const resumo = useMemo(() => resumir(lancs, contas), [lancs, contas])
+  const limites = useMemo(() => usoDosLimites(lancs, categorias), [lancs, categorias])
   const mapaContas = useMemo(() => new Map(contas.map((c) => [c.id, c])), [contas])
   const mapaCats = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias])
 
@@ -122,6 +124,28 @@ export function Financas() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {limites.length > 0 && (
+        <section className="bloco" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="cab">
+            <h2>Limites</h2>
+            <Link to="/categorias" style={{ fontSize: 13 }}>Ajustar</Link>
+          </div>
+          {limites.map((u) => (
+            <div key={u.categoria.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="cab" style={{ fontSize: 14 }}>
+                <span>{u.categoria.nome}</span>
+                <span style={{ color: corDoUso(u.pct) }}>
+                  {moeda(u.gasto)} de {moeda(Number(u.categoria.limite_mensal))}
+                </span>
+              </div>
+              <div style={{ height: 8, borderRadius: 4, background: 'var(--borda)' }}>
+                <div style={{ width: `${Math.min(100, u.pct)}%`, height: '100%', borderRadius: 4, background: corDoUso(u.pct) }} />
+              </div>
+            </div>
+          ))}
         </section>
       )}
 

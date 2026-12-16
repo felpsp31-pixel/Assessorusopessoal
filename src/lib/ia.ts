@@ -93,3 +93,33 @@ export async function comecarGravacao(): Promise<{ parar: () => Promise<Blob>; c
     },
   }
 }
+
+export interface ItemFatura {
+  data: string
+  descricao: string
+  valor: number
+  credito: boolean
+  parcela_num: number
+  parcela_total: number
+  categoria_id: string | null
+}
+
+export async function lerFatura(arquivo: Blob, categorias: Categoria[]): Promise<{ vencimento: string | null; total: number | null; itens: ItemFatura[] }> {
+  const body = {
+    mime: arquivo.type || 'application/pdf',
+    dados: await paraBase64(arquivo),
+    categorias: categorias.filter((c) => c.tipo === 'despesa').map(({ id, nome, tipo }) => ({ id, nome, tipo })),
+  }
+  const { data, error } = await supabase.functions.invoke('ler_fatura', { body })
+  if (error) {
+    let msg = error.message
+    try {
+      msg = (await (error as { context?: Response }).context?.json())?.erro ?? msg
+    } catch {
+      /* mantém */
+    }
+    throw new Error(msg)
+  }
+  if (data?.erro) throw new Error(data.erro)
+  return data
+}

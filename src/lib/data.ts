@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { hoje, limitesMes } from './format'
-import type { Categoria, Conta, Investimento, Lancamento, Recorrente, StatusFatura } from './types'
+import type { Categoria, Conta, Investimento, Lancamento, Meta, Pendencia, Recorrente, StatusFatura } from './types'
 
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -152,4 +152,74 @@ export async function buscarCotacoes(invs: Investimento[]): Promise<Cotacoes> {
   if (error) throw new Error(error.message)
   if (data?.erro) throw new Error(data.erro)
   return data as Cotacoes
+}
+
+export async function lancamentosDaFatura(contaId: string, vencimento: string): Promise<Lancamento[]> {
+  return ok(await supabase.from('lancamentos').select('*').eq('conta_id', contaId).eq('fatura_vencimento', vencimento))
+}
+
+// ---------- Categorias ----------
+
+export async function salvarCategoria(c: Partial<Categoria>, id?: string) {
+  ok(await (id ? supabase.from('categorias').update(c).eq('id', id) : supabase.from('categorias').insert(c)))
+}
+
+export async function excluirCategoria(id: string) {
+  ok(await supabase.from('categorias').delete().eq('id', id))
+}
+
+export interface UsoCategoria {
+  categoria: Categoria
+  gasto: number
+  pct: number // 0-100+, só para quem tem limite
+}
+
+/** Quanto cada categoria com limite já gastou no mês. */
+export function usoDosLimites(lancs: Lancamento[], categorias: Categoria[]): UsoCategoria[] {
+  const gasto = new Map<string, number>()
+  for (const l of lancs) if (l.tipo === 'despesa' && l.categoria_id) gasto.set(l.categoria_id, (gasto.get(l.categoria_id) ?? 0) + Number(l.valor))
+  return categorias
+    .filter((c) => c.limite_mensal && Number(c.limite_mensal) > 0)
+    .map((c) => {
+      const g = gasto.get(c.id) ?? 0
+      return { categoria: c, gasto: g, pct: (g / Number(c.limite_mensal)) * 100 }
+    })
+    .sort((a, b) => b.pct - a.pct)
+}
+
+/** Gasto por categoria (todas), maior primeiro. */
+export function gastoPorCategoria(lancs: Lancamento[], categorias: Categoria[]) {
+  const mapa = new Map<string, number>()
+  for (const l of lancs) if (l.tipo === 'despesa') mapa.set(l.categoria_id ?? '', (mapa.get(l.categoria_id ?? '') ?? 0) + Number(l.valor))
+  return [...mapa.entries()]
+    .map(([id, valor]) => ({ nome: categorias.find((c) => c.id === id)?.nome ?? 'Sem categoria', valor }))
+    .sort((a, b) => b.valor - a.valor)
+}
+
+// ---------- Metas ----------
+
+export async function listarMetas(): Promise<Meta[]> {
+  return ok(await supabase.from('metas').select('*').order('criado_em'))
+}
+
+export async function salvarMeta(m: Partial<Meta>, id?: string) {
+  ok(await (id ? supabase.from('metas').update(m).eq('id', id) : supabase.from('metas').insert(m)))
+}
+
+export async function excluirMeta(id: string) {
+  ok(await supabase.from('metas').delete().eq('id', id))
+}
+
+// ---------- Quem me deve ----------
+
+export async function listarPendencias(): Promise<Pendencia[]> {
+  return ok(await supabase.from('pendencias').select('*').order('data', { ascending: false }))
+}
+
+export async function salvarPendencia(p: Partial<Pendencia>, id?: string) {
+  ok(await (id ? supabase.from('pendencias').update(p).eq('id', id) : supabase.from('pendencias').insert(p)))
+}
+
+export async function excluirPendencia(id: string) {
+  ok(await supabase.from('pendencias').delete().eq('id', id))
 }
