@@ -36,10 +36,22 @@ async function precos(tickers: string[]): Promise<Record<string, number>> {
   return saida
 }
 
+/** Só aceita quem está logado no app (não basta a chave pública). */
+async function usuarioLogado(req: Request): Promise<boolean> {
+  const auth = req.headers.get('Authorization') ?? ''
+  if (!auth.startsWith('Bearer ')) return false
+  const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey: Deno.env.get('SUPABASE_ANON_KEY') ?? '' },
+  })
+  return r.ok
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const responder = (corpo: unknown, status = 200) =>
     new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+  if (!(await usuarioLogado(req))) return responder({ erro: 'Entre no app para usar.' }, 401)
 
   try {
     const p = (await req.json()) as Pedido
