@@ -46,3 +46,26 @@ export interface StatusFatura {
   valor: number
   compra_hoje_cai_em: string
 }
+
+export interface Recorrente {
+  id: string
+  descricao: string
+  valor: number
+  tipo: 'despesa' | 'receita'
+  conta_id: string
+  categoria_id: string | null
+  dia_do_mes: number
+  ativo: boolean
+}
+
+export interface Investimento {
+  id: string
+  nome: string
+  tipo: 'cdi' | 'acao'
+  valor_aplicado: number | null
+  percentual_cdi: number | null
+  data_aplicacao: string | null
+  ticker: string | null
+  quantidade: number | null
+  preco_medio: number | null
+}

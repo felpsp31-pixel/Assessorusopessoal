@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
-import { limitesMes } from './format'
-import type { Categoria, Conta, Lancamento, StatusFatura } from './types'
+import { hoje, limitesMes } from './format'
+import type { Categoria, Conta, Investimento, Lancamento, Recorrente, StatusFatura } from './types'
 
 function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -41,6 +41,7 @@ export async function faturaDaCompra(contaId: string, data: string): Promise<str
  * nas outras contas, o dia do lançamento.
  */
 export async function lancamentosDoMes(ano: number, mes: number): Promise<Lancamento[]> {
+  await garantirRecorrentes()
   const { inicio, fim } = limitesMes(ano, mes)
   return ok(
     await supabase
@@ -92,4 +93,63 @@ export function resumir(lancs: Lancamento[], contas: Conta[]): Resumo {
     .map((conta) => ({ conta, valor: mapa.get(conta.id)! }))
     .sort((a, b) => b.valor - a.valor)
   return { entrou, saiu, sobra: entrou - saiu, porConta }
+}
+
+// ---------- Recorrentes ----------
+
+export async function listarRecorrentes(): Promise<Recorrente[]> {
+  return ok(await supabase.from('recorrentes').select('*').order('dia_do_mes'))
+}
+
+export async function salvarRecorrente(r: Partial<Recorrente>, id?: string) {
+  ok(await (id ? supabase.from('recorrentes').update(r).eq('id', id) : supabase.from('recorrentes').insert(r)))
+}
+
+export async function excluirRecorrente(id: string) {
+  ok(await supabase.from('recorrentes').delete().eq('id', id))
+}
+
+let geracao: Promise<number> | null = null
+/** Roda a geração dos recorrentes uma vez por abertura do app. */
+function garantirRecorrentes() {
+  geracao ??= gerarRecorrentes().catch(() => 0)
+  return geracao
+}
+
+/** Cria os lançamentos recorrentes do mês que ainda faltam. */
+export async function gerarRecorrentes(): Promise<number> {
+  return ok<number>(await supabase.rpc('gerar_recorrentes', { p_hoje: hoje() }))
+}
+
+// ---------- Investimentos ----------
+
+export async function listarInvestimentos(): Promise<Investimento[]> {
+  return ok(await supabase.from('investimentos').select('*').order('criado_em'))
+}
+
+export async function salvarInvestimento(i: Partial<Investimento>) {
+  ok(await supabase.from('investimentos').insert(i))
+}
+
+export async function excluirInvestimento(id: string) {
+  ok(await supabase.from('investimentos').delete().eq('id', id))
+}
+
+export interface Cotacoes {
+  cdi: Record<string, { valor_atual: number }>
+  precos: Record<string, number>
+  atualizado_em: string
+}
+
+export async function buscarCotacoes(invs: Investimento[]): Promise<Cotacoes> {
+  const body = {
+    cdi: invs
+      .filter((i) => i.tipo === 'cdi')
+      .map((i) => ({ id: i.id, valor_aplicado: Number(i.valor_aplicado), percentual_cdi: Number(i.percentual_cdi), data_aplicacao: i.data_aplicacao })),
+    tickers: invs.filter((i) => i.tipo === 'acao').map((i) => i.ticker),
+  }
+  const { data, error } = await supabase.functions.invoke('cotacoes', { body })
+  if (error) throw new Error(error.message)
+  if (data?.erro) throw new Error(data.erro)
+  return data as Cotacoes
 }

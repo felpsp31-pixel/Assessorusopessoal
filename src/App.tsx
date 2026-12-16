@@ -8,6 +8,8 @@ import { Inicio } from './pages/Inicio'
 import { Financas } from './pages/Financas'
 import { Contas } from './pages/Contas'
 import { Lancar } from './pages/Lancar'
+import { Recorrentes } from './pages/Recorrentes'
+import { Investimentos } from './pages/Investimentos'
 
 export function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
@@ -28,6 +30,8 @@ export function App() {
         <Route path="/financas" element={<Financas />} />
         <Route path="/contas" element={<Contas />} />
         <Route path="/lancar" element={<Lancar />} />
+        <Route path="/recorrentes" element={<Recorrentes />} />
+        <Route path="/investimentos" element={<Investimentos />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <nav className="nav" aria-label="Navegação principal">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { LinhaLancamento } from '../components/LinhaLancamento'
 import { excluirLancamento, lancamentosDoMes, listarCategorias, listarContas, resumir } from '../lib/data'
@@ -79,6 +80,11 @@ export function Financas() {
             <Icon nome="dir" />
           </button>
         </div>
+      </div>
+
+      <div className="grade-2">
+        <Link to="/recorrentes" className="botao sec peq">Recorrentes</Link>
+        <Link to="/investimentos" className="botao sec peq">Investimentos</Link>
       </div>
 
       {erro && <div className="erro">{erro}</div>}
