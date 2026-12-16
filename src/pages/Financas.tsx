@@ -68,8 +68,8 @@ export function Financas() {
   const pct = (v: number) => (base > 0 ? Math.round((v / base) * 100) : 0)
 
   return (
-    <main className="pagina">
-      <div className="topo">
+    <main className="pagina painel">
+      <div className="topo largo">
         <h1>Finanças</h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <button className="icone-btn sem-borda" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
@@ -84,12 +84,12 @@ export function Financas() {
         </div>
       </div>
 
-      <div className="grade-2">
+      <div className="grade-2 largo">
         <Link to="/recorrentes" className="botao sec peq">Recorrentes</Link>
         <Link to="/investimentos" className="botao sec peq">Investimentos</Link>
       </div>
 
-      {erro && <div className="erro">{erro}</div>}
+      {erro && <div className="erro largo">{erro}</div>}
 
       <div className="bloco destaque" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="rotulo">Sobra</span>
@@ -106,6 +106,7 @@ export function Financas() {
         </div>
       </div>
 
+      <div className="coluna">
       {fatias.length > 0 && (
         <section className="bloco" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2>Pra onde vai sua renda</h2>
@@ -148,6 +149,8 @@ export function Financas() {
           ))}
         </section>
       )}
+
+      </div>
 
       <section className="bloco">
         <h2 style={{ marginBottom: 4 }}>Lançamentos</h2>

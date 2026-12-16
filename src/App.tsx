@@ -60,6 +60,10 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <nav className="nav" aria-label="Navegação principal">
+        <div className="marca">
+          <img src="/icon.svg" alt="" width={32} height={32} style={{ borderRadius: 10 }} />
+          Assessor
+        </div>
         <div className="nav-itens">
           <NavLink to="/" end>
             <Icon nome="inicio" />
@@ -71,6 +75,7 @@ export function App() {
           </NavLink>
           <NavLink to="/lancar" className="lancar" aria-label="Novo lançamento">
             <Icon nome="mais" tamanho={24} />
+            <span className="so-pc">Novo lançamento</span>
           </NavLink>
           <NavLink to="/mais" className={({ isActive }) => (isActive || ['/contas', '/importar', '/recorrentes', '/investimentos', '/metas', '/categorias', '/pendencias'].some((p) => location.pathname.startsWith(p)) ? 'active' : '')}>
             <Icon nome="mais3" />

@@ -131,8 +131,8 @@ export function Inicio() {
   const dataTexto = agora.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
-    <main className="pagina">
-      <div className="topo">
+    <main className="pagina painel">
+      <div className="topo largo">
         <div>
           <div className="sub">{dataTexto}</div>
           <h1>
@@ -144,9 +144,9 @@ export function Inicio() {
         </button>
       </div>
 
-      {erro && <div className="erro">{erro}</div>}
+      {erro && <div className="erro largo">{erro}</div>}
 
-      <div className="bloco destaque" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="bloco destaque largo" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span className="rotulo">Sobra em {nomeMes(agora.getMonth())}</span>
         <span className="numero grande">{moeda(resumo.sobra)}</span>
         <span style={{ fontSize: 13 }}>
@@ -155,7 +155,7 @@ export function Inicio() {
       </div>
 
       {avisos.length > 0 && (
-        <section className="bloco" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section className="bloco largo" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {avisos.map((a, i) => (
             <Link key={i} to={a.link} style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--texto)', fontSize: 14 }}>
               <span className="bolinha" style={{ background: a.nivel === 'ruim' ? 'var(--perigo)' : 'var(--alerta)' }} />
@@ -166,7 +166,7 @@ export function Inicio() {
       )}
 
       {resumoPassado && (
-        <section className="bloco" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section className="bloco largo" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="cab">
             <h2>Resumo de {nomeMes(anterior.getMonth())}</h2>
             <span className={resumoPassado.sobra >= 0 ? 'ok' : 'ruim'} style={{ fontWeight: 600 }}>
@@ -187,11 +187,12 @@ export function Inicio() {
       )}
 
       {carregado && contas.length === 0 && (
-        <div className="dica">
+        <div className="dica largo">
           Comece cadastrando suas contas e cartões. <Link to="/contas">Cadastrar agora</Link>
         </div>
       )}
 
+      <div className="coluna">
       {cartoes.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2>Faturas</h2>
@@ -224,6 +225,9 @@ export function Inicio() {
         </section>
       )}
 
+      </div>
+
+      <div className="coluna">
       {(meDevem > 0 || euDevo > 0) && (
         <Link to="/pendencias" className="bloco" style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--texto)', fontSize: 14 }}>
           {meDevem > 0 && <span>Te devem <b className="ok">{moeda(meDevem)}</b></span>}
@@ -245,6 +249,7 @@ export function Inicio() {
           {carregado && ultimos.length === 0 && <div className="vazio">Nada lançado ainda. Toque no + para começar.</div>}
         </div>
       </section>
+      </div>
     </main>
   )
 }
