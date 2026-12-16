@@ -13,6 +13,19 @@ const caminhos = {
     </>
   ),
   mais: <path d="M12 5v14M5 12h14" />,
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  parar: <rect x="7" y="7" width="10" height="10" rx="2" />,
   sair: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
   lixo: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
   voltar: <path d="M15 5l-7 7 7 7" />,

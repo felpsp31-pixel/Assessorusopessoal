@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Icon } from '../components/Icon'
+import { comecarGravacao, comprimirFoto, guardarRecibo, interpretar, type Interpretado } from '../lib/ia'
 import { criarLancamentos, faturaDaCompra, listarCategorias, listarContas } from '../lib/data'
 import { diaMes, hoje, lerValor, moeda } from '../lib/format'
 import type { Categoria, Conta, Lancamento, TipoLancamento } from '../lib/types'
@@ -45,6 +47,15 @@ export function Lancar() {
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [carregado, setCarregado] = useState(false)
+  const [origem, setOrigem] = useState<'manual' | 'audio' | 'foto'>('manual')
+  const [recibo, setRecibo] = useState<Blob | null>(null)
+  const [gravando, setGravando] = useState(false)
+  const [lendo, setLendo] = useState(false)
+  const [leitura, setLeitura] = useState<Interpretado | null>(null)
+  const gravacao = useRef<Awaited<ReturnType<typeof comecarGravacao>> | null>(null)
+  const inputFoto = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => gravacao.current?.cancelar(), [])
 
   useEffect(() => {
     Promise.all([listarContas(), listarCategorias()])
@@ -76,6 +87,63 @@ export function Lancar() {
     }
   }, [contaId, data, ehCartao, tipo])
 
+  function aplicar(r: Interpretado) {
+    setTipo(r.tipo)
+    setValor(r.valor_total ? r.valor_total.toFixed(2).replace('.', ',') : '')
+    setDescricao(r.descricao ?? '')
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r.data)) setData(r.data)
+    setParcelas(String(Math.max(1, r.parcelas || 1)))
+    if (r.conta_id && contas.some((c) => c.id === r.conta_id)) setContaId(r.conta_id)
+    if (r.conta_destino_id && contas.some((c) => c.id === r.conta_destino_id)) setDestinoId(r.conta_destino_id)
+    setCategoriaId(r.categoria_id && categorias.some((c) => c.id === r.categoria_id) ? r.categoria_id : '')
+    setLeitura(r)
+  }
+
+  async function ler(tipoArquivo: 'audio' | 'foto', arquivo: Blob) {
+    setErro('')
+    setLendo(true)
+    try {
+      aplicar(await interpretar(tipoArquivo, arquivo, contas, categorias))
+      setOrigem(tipoArquivo)
+    } catch (e) {
+      setErro(`Não consegui entender: ${(e as Error).message}`)
+    } finally {
+      setLendo(false)
+    }
+  }
+
+  async function alternarGravacao() {
+    setErro('')
+    if (gravacao.current) {
+      const g = gravacao.current
+      gravacao.current = null
+      setGravando(false)
+      const audio = await g.parar()
+      setRecibo(null)
+      await ler('audio', audio)
+      return
+    }
+    try {
+      gravacao.current = await comecarGravacao()
+      setGravando(true)
+    } catch {
+      setErro('Não consegui usar o microfone. Libere o acesso nas permissões do navegador.')
+    }
+  }
+
+  async function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!arquivo) return
+    try {
+      const foto = await comprimirFoto(arquivo)
+      setRecibo(foto)
+      await ler('foto', foto)
+    } catch (err) {
+      setErro((err as Error).message)
+    }
+  }
+
   async function salvar(e: FormEvent) {
     e.preventDefault()
     setErro('')
@@ -83,6 +151,8 @@ export function Lancar() {
     if (!contaId) return setErro('Escolha a conta.')
     if (tipo === 'transferencia' && (!destinoId || destinoId === contaId)) return setErro('Escolha a conta de destino.')
 
+    setSalvando(true)
+    const reciboPath = origem === 'foto' && recibo ? await guardarRecibo(recibo) : null
     const compraId = nParcelas > 1 ? crypto.randomUUID() : null
     const linhas: Partial<Lancamento>[] = dividir(total, nParcelas).map((v, i) => ({
       descricao: descricao.trim() || (tipo === 'transferencia' ? 'Transferência' : cats.find((c) => c.id === categoriaId)?.nome ?? 'Lançamento'),
@@ -96,9 +166,10 @@ export function Lancar() {
       parcela_num: i + 1,
       parcela_total: nParcelas,
       reembolsavel: tipo === 'despesa' && reembolsavel,
+      origem,
+      recibo_path: reciboPath,
     }))
 
-    setSalvando(true)
     try {
       await criarLancamentos(linhas)
       localStorage.setItem(MEMORIA, JSON.stringify({ conta: contaId, categoria: categoriaId }))
@@ -123,6 +194,26 @@ export function Lancar() {
   return (
     <main className="pagina">
       <h1>Novo lançamento</h1>
+      <div className="grade-2">
+        <button type="button" className={`botao ${gravando ? '' : 'sec'}`} onClick={alternarGravacao} disabled={lendo}>
+          <Icon nome={gravando ? 'parar' : 'mic'} tamanho={20} />
+          {gravando ? 'Parar e enviar' : 'Falar'}
+        </button>
+        <button type="button" className="botao sec" onClick={() => inputFoto.current?.click()} disabled={lendo || gravando}>
+          <Icon nome="camera" tamanho={20} />
+          Foto do recibo
+        </button>
+        <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={escolherFoto} />
+      </div>
+      {gravando && <div className="dica">Gravando… fale algo como "tênis 600 em 6x no Inter" e toque em Parar.</div>}
+      {lendo && <div className="dica">Lendo {recibo ? 'o recibo' : 'o áudio'}…</div>}
+      {leitura && !lendo && (
+        <div className="dica" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span>Preenchi abaixo. Confira e toque em Lançar.</span>
+          {leitura.transcricao && <span className="pequeno">Você disse: "{leitura.transcricao}"</span>}
+          {leitura.duvida && <span className="aviso" style={{ fontSize: 13 }}>{leitura.duvida}</span>}
+        </div>
+      )}
       <form onSubmit={salvar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="segmentos" role="group" aria-label="Tipo de lançamento">
           {TIPOS.map((t) => (

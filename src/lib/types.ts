@@ -33,6 +33,7 @@ export interface Lancamento {
   parcela_num: number
   parcela_total: number
   origem: string
+  recibo_path?: string | null
   reembolsavel: boolean
 }
 
