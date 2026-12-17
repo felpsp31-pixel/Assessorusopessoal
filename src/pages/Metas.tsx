@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { Voltar } from '../components/Voltar'
 import { excluirMeta, listarMetas, salvarMeta } from '../lib/data'
+import { atualizarAgendaDepois } from '../lib/google'
 import { dataBR, hoje, lerValor, moeda } from '../lib/format'
 import type { Meta } from '../lib/types'
 
@@ -44,6 +45,7 @@ function CartaoMeta({ m, onMudou }: { m: Meta; onMudou: () => void }) {
   async function excluir() {
     if (!window.confirm(`Excluir a meta "${m.nome}"?`)) return
     await excluirMeta(m.id).catch((e) => setErro(e.message))
+    atualizarAgendaDepois()
     onMudou()
   }
 
@@ -92,6 +94,7 @@ function NovaMeta({ onFim }: { onFim: () => void }) {
     if (!nome.trim() || !(v > 0)) return setErro('Informe o nome e o objetivo.')
     try {
       await salvarMeta({ nome: nome.trim(), tipo, area: tipo === 'dinheiro' ? 'financeiro' : 'pessoal', alvo: v, prazo: prazo || null })
+      atualizarAgendaDepois()
       onFim()
     } catch (e) {
       setErro((e as Error).message)

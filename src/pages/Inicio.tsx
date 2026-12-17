@@ -19,6 +19,7 @@ import {
 import { hoje, moeda, nomeMes, ocultarValores, valoresOcultos } from '../lib/format'
 import type { Categoria, Conta, Lancamento, Meta, Pendencia, Recorrente } from '../lib/types'
 import { BarraMeta, ritmo } from './Metas'
+import { proximosEventos, type EventoAgenda } from '../lib/google'
 
 const NOME = 'Felipe'
 
@@ -43,6 +44,16 @@ function diasAte(dia: number): number {
   return Math.round((alvo.getTime() - zero.getTime()) / 86_400_000)
 }
 
+/** "Hoje 14:00", "Amanhã", "Sex 09:30" */
+function quandoEvento(e: EventoAgenda): string {
+  const ini = e.dia_inteiro ? new Date(e.inicio + 'T12:00') : new Date(e.inicio)
+  const zero = new Date()
+  zero.setHours(0, 0, 0, 0)
+  const dias = Math.floor((new Date(ini.getFullYear(), ini.getMonth(), ini.getDate()).getTime() - zero.getTime()) / 86_400_000)
+  const dia = dias <= 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : ini.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
+  return e.dia_inteiro ? dia : `${dia} ${ini.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
 const quando = (d: number) => (d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`)
 
 export function Inicio() {
@@ -58,6 +69,13 @@ export function Inicio() {
   const [recorrentes, setRecorrentes] = useState<Recorrente[]>([])
   const [avisosFatura, setAvisosFatura] = useState<Aviso[]>([])
   const [carregado, setCarregado] = useState(false)
+  const [agenda, setAgenda] = useState<EventoAgenda[] | null>(null)
+
+  useEffect(() => {
+    proximosEventos(3)
+      .then((r) => setAgenda(r.conectado ? r.eventos : null))
+      .catch(() => setAgenda(null))
+  }, [])
   const [erro, setErro] = useState('')
 
   useEffect(() => {
@@ -228,6 +246,23 @@ export function Inicio() {
       </div>
 
       <div className="coluna">
+      {agenda && (
+        <section className="bloco" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h2 style={{ marginBottom: 4 }}>Agenda</h2>
+          {agenda.length === 0 && <div className="vazio">Nada nos próximos 3 dias.</div>}
+          <div className="lista">
+            {agenda.map((e, i) => (
+              <a key={i} className="linha" href={e.link ?? undefined} target="_blank" rel="noreferrer" style={{ color: 'var(--texto)' }}>
+                <span className="pequeno" style={{ width: 64, flexShrink: 0 }}>{quandoEvento(e)}</span>
+                <div className="meio">
+                  <span className="titulo">{e.titulo}</span>
+                  {e.local && <span className="pequeno">{e.local}</span>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {(meDevem > 0 || euDevo > 0) && (
         <Link to="/pendencias" className="bloco" style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--texto)', fontSize: 14 }}>
           {meDevem > 0 && <span>Te devem <b className="ok">{moeda(meDevem)}</b></span>}

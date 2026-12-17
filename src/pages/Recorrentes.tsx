@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Voltar } from '../components/Voltar'
 import { excluirRecorrente, gerarRecorrentes, listarCategorias, listarContas, listarRecorrentes, salvarRecorrente } from '../lib/data'
+import { atualizarAgendaDepois } from '../lib/google'
 import { lerValor, moeda } from '../lib/format'
 import type { Categoria, Conta, Recorrente } from '../lib/types'
 
@@ -29,6 +30,7 @@ function Formulario({ r, contas, categorias, onFim }: { r?: Recorrente; contas: 
         r?.id,
       )
       await gerarRecorrentes()
+      atualizarAgendaDepois()
       onFim()
     } catch (e) {
       setErro((e as Error).message)
@@ -108,6 +110,7 @@ export function Recorrentes() {
     if (!window.confirm(`Parar de lançar "${r.descricao}"? O que já foi lançado continua.`)) return
     try {
       await excluirRecorrente(r.id)
+      atualizarAgendaDepois()
       carregar()
     } catch (e) {
       setErro((e as Error).message)

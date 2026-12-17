@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { CartaoFatura } from '../components/Fatura'
 import { Icon } from '../components/Icon'
 import { arquivarConta, atualizarConta, criarConta, listarContas } from '../lib/data'
+import { atualizarAgendaDepois } from '../lib/google'
 import { supabase } from '../lib/supabase'
 import type { Conta, TipoConta } from '../lib/types'
 
@@ -39,6 +40,7 @@ function Formulario({ conta, onFim }: { conta?: Conta; onFim: () => void }) {
     try {
       if (conta) await atualizarConta(conta.id, dados)
       else await criarConta(dados)
+      atualizarAgendaDepois()
       onFim()
     } catch (e) {
       setErro((e as Error).message)
@@ -134,6 +136,7 @@ export function Contas() {
     if (!window.confirm(`Remover "${c.nome}"? Os lançamentos dela continuam salvos.`)) return
     try {
       await arquivarConta(c.id)
+      atualizarAgendaDepois()
       carregar()
     } catch (e) {
       setErro((e as Error).message)
